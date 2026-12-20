@@ -6,18 +6,29 @@ from PyQt5.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFormLayout,
                              QLabel, QLineEdit, QPushButton, QSpinBox, QVBoxLayout,
                              QWidget)
 
+from common.ai import credentials as vault
 from common.ai.llm_client import ModelError, ModelOptions
 from common.config import Theme, config
+
+
+def resolveKey(url, sessionKey):
+    if sessionKey:
+        return sessionKey
+    try:
+        saved = vault.read_key(url)
+    except vault.VaultError:
+        return ''
+    return saved or os.environ.get('GROOVE_LLM_API_KEY', '').strip()
 
 
 def modelOptions(sessionKey):
     return ModelOptions(config.get(config.aiBaseUrl), config.get(config.aiModel),
                         int(config.get(config.aiTimeout)), config.get(config.aiJsonMode),
-                        sessionKey or os.environ.get('GROOVE_LLM_API_KEY', '').strip())
+                        resolveKey(config.get(config.aiBaseUrl), sessionKey))
 
 
 class AIModelConfigDialog(QDialog):
-    """ Edit persistent model settings and an optional session-only key. """
+    """ Edit persistent model settings and an optional Windows credential. """
 
     testRequested = pyqtSignal(object)
 
@@ -45,7 +56,21 @@ class AIModelConfigDialog(QDialog):
         form = QFormLayout()
         form.addRow(self.tr("API base URL"), self.baseUrl)
         form.addRow(self.tr("Model"), self.model)
-        form.addRow(self.tr("API key for this session"), self.apiKey)
+        form.addRow("API 密钥", self.apiKey)
+        self.remember = QCheckBox("记住 API 密钥（Windows 凭据管理器）", self)
+        self.clearKey = QPushButton("清除密钥", self)
+        self.clearKey.setAutoDefault(False)
+        form.addRow(self.clearKey, self.remember)
+        self.keyHint = QLabel(self, objectName="aiSettingHint")
+        self.keyHint.setWordWrap(True)
+        form.addRow(self.keyHint)
+        self._address = None
+        self._saved = ''
+        self._readFailed = False
+        self.baseUrl.textChanged.connect(self._changeAddress)
+        self.remember.toggled.connect(self._keyHint)
+        self.clearKey.clicked.connect(self._clearKey)
+        self._changeAddress()
         self.advancedToggle = QPushButton(self.tr("Advanced settings"), self)
         self.advancedToggle.setCheckable(True)
         self.advanced = QWidget(self)
@@ -84,6 +109,43 @@ class AIModelConfigDialog(QDialog):
         self.timeout.valueChanged.connect(self._resetStatus)
         self.jsonMode.toggled.connect(self._resetStatus)
         self._applyStyle()
+        self._resetStatus()
+
+    def _changeAddress(self):
+        url = self.baseUrl.text().strip().rstrip('/')
+        if url == self._address:
+            return
+        if self._address is not None:
+            self.apiKey.clear()
+        self._address = url
+        self._readFailed = False
+        try:
+            self._saved = vault.read_key(url)
+        except vault.VaultError:
+            self._saved = ''
+            self._readFailed = True
+        self.remember.setEnabled(bool(vault.win32cred) and not self._readFailed)
+        self.remember.setChecked(bool(self._saved))
+        self._keyHint()
+
+    def _keyHint(self):
+        if self._readFailed:
+            hint = "无法读取 Windows 凭据，请重新打开设置或输入临时密钥。"
+        elif self._saved and not self.remember.isChecked():
+            hint = "保存后删除此地址的凭据，环境变量仍可用。"
+        elif self._saved:
+            hint = "已记住此地址的密钥。输入新密钥可替换。"
+        elif self.remember.isChecked():
+            hint = "请输入密钥，保存后可在此电脑上自动读取。"
+        else:
+            hint = "仅本次使用。留空时尝试读取 GROOVE_LLM_API_KEY。"
+        self.keyHint.setText(hint)
+        self.apiKey.setPlaceholderText("已保存，留空保留" if self._saved and
+                                      self.remember.isChecked() else "GROOVE_LLM_API_KEY")
+
+    def _clearKey(self):
+        self.apiKey.clear()
+        self.remember.setChecked(False)
         self._resetStatus()
 
     def _hint(self, text):
@@ -142,7 +204,8 @@ class AIModelConfigDialog(QDialog):
     def _options(self):
         return ModelOptions(self.baseUrl.text().strip(), self.model.text().strip(),
                             self.timeout.value(), self.jsonMode.isChecked(),
-                            self.sessionKey or os.environ.get('GROOVE_LLM_API_KEY', '').strip())
+                            self.sessionKey or (self._saved if self.remember.isChecked() else '') or
+                            ('' if self._readFailed else os.environ.get('GROOVE_LLM_API_KEY', '').strip()))
 
     def _test(self):
         self.testRequested.emit(self._options())
@@ -156,6 +219,20 @@ class AIModelConfigDialog(QDialog):
                 self.setConnectionStatus(
                     self.tr("Enter a valid API base URL and model. Remote URLs must use HTTPS."), 'error')
                 return
+        remember = self.remember.isChecked()
+        if remember and (not options.baseUrl or not (self.sessionKey or self._saved)):
+            self.setConnectionStatus("请填写服务地址、模型和要记住的密钥。", 'error')
+            return
+        try:
+            if remember and self.sessionKey:
+                vault.update_key(options.baseUrl, self.sessionKey)
+            elif not remember and self._saved:
+                vault.update_key(options.baseUrl, '')
+        except vault.VaultError:
+            self.setConnectionStatus("无法更新 Windows 凭据，请检查系统权限和密钥长度后重试。", 'error')
+            return
+        if remember:
+            self.apiKey.clear()
         for item, value in (
                 (config.aiBaseUrl, options.baseUrl), (config.aiModel, options.model),
                 (config.aiTimeout, options.timeout), (config.aiMaxCandidates, self.limit.value()),
@@ -166,5 +243,7 @@ class AIModelConfigDialog(QDialog):
     def setBusy(self, busy):
         for field in (self.baseUrl, self.model, self.apiKey, self.timeout, self.jsonMode):
             field.setDisabled(busy)
+        self.remember.setEnabled(not busy and bool(vault.win32cred) and not self._readFailed)
+        self.clearKey.setDisabled(busy)
         self.testButton.setDisabled(busy)
         self.buttons.button(QDialogButtonBox.Save).setDisabled(busy)
