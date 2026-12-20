@@ -11,7 +11,7 @@ from common.style_sheet import setStyleSheet
 from common.utils import startSystemMove
 from components.frameless_window import FramelessWindow
 from components.widgets.menu import RoundMenu, MIF
-from PyQt5.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt
+from PyQt5.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, pyqtSignal
 from PyQt5.QtWidgets import (QAction, QApplication, QFrame,
                              QGraphicsOpacityEffect, QLabel)
 
@@ -22,6 +22,8 @@ from .lyric_widget import LyricWidget
 
 class DesktopLyricInterface(FramelessWindow):
     """ Desktop lyric interface """
+
+    dismissed = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent=parent)
@@ -51,6 +53,7 @@ class DesktopLyricInterface(FramelessWindow):
 
     def __initWidgets(self):
         self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_QuitOnClose, False)
         self.setWindowFlags(Qt.FramelessWindowHint |
                             Qt.SubWindow | Qt.WindowStaysOnTopHint)
 
@@ -71,6 +74,12 @@ class DesktopLyricInterface(FramelessWindow):
         self.container.setObjectName("container")
         setStyleSheet(self, "desktop_lyric_interface")
         self.__connectSignalToSlot()
+        self.clear()
+
+    def closeEvent(self, event):
+        event.ignore()
+        self.hide()
+        self.dismissed.emit()
 
     def enterEvent(self, e):
         if self.isLocked:
@@ -131,9 +140,11 @@ class DesktopLyricInterface(FramelessWindow):
     def setLyric(self, lyric: Lyric):
         """ set lyric """
         self.lyric = lyric
-        self.times = lyric.times()
+        self.times = sorted(lyric.times(), key=float) if lyric.isValid() else []
+        self.timestamps = [float(t) for t in self.times]
         self.currentIndex = -1
-        self.lyricWidget.setLyric([""], 1, True)
+        self.lyricWidget.setLyric(["" if self.times else self.tr("暂无歌词")], 1, True)
+        self.adjustHeight()
 
     def setCurrentTime(self, time: int, totalTime: int):
         """ set current time
@@ -150,27 +161,22 @@ class DesktopLyricInterface(FramelessWindow):
             return
 
         # get index of time
-        time = str(time/1000)
-        times = [float(i) for i in self.times]
-        i = bisect.bisect_left(times, float(time))
-        i = min(len(self.times)-1, i)
-        if float(time) < times[i]:
-            i -= 1
-
-        if i == self.currentIndex:
+        i = bisect.bisect_right(self.timestamps, time/1000) - 1
+        if i < 0:
+            if self.currentIndex != -1:
+                self.currentIndex = -1
+                self.lyricWidget.setLyric([""], 1, True)
             return
 
-        # update current lyric
-        self.currentIndex = i
-        if i < len(self.times)-1:
-            duration = 1000*(float(self.times[i+1]) - float(self.times[i]))
-        else:
-            duration = totalTime - 1000*float(self.times[i])
-
-        self.lyricWidget.setLyric(self.lyric[self.times[i]], duration)
-        self.adjustHeight()
-        if self.isPlay and self.isVisible():
-            self.lyricWidget.setPlay(True)
+        start = int(1000*self.timestamps[i])
+        end = int(1000*self.timestamps[i+1]) if i+1 < len(self.times) else totalTime
+        duration = max(1, end-start)
+        if i != self.currentIndex or duration != self.lyricWidget.duration:
+            self.currentIndex = i
+            self.lyricWidget.setLyric(self.lyric[self.times[i]], duration, True)
+            self.adjustHeight()
+        if self.isVisible():
+            self.lyricWidget.syncPosition(time-start, self.isPlay)
 
     def setPlay(self, isPlay: bool):
         self.isPlay = isPlay
@@ -267,7 +273,7 @@ class DesktopLyricInterface(FramelessWindow):
     def __connectSignalToSlot(self):
         self.lockButton.clicked.connect(lambda: self.setLocked(True))
         self.iconButton.clicked.connect(signalBus.showMainWindowSig)
-        self.closeButton.clicked.connect(self.hide)
+        self.closeButton.clicked.connect(self.close)
         self.lastButton.clicked.connect(signalBus.lastSongSig)
         self.nextButton.clicked.connect(signalBus.nextSongSig)
         self.playButton.clicked.connect(signalBus.togglePlayStateSig)

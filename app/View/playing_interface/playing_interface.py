@@ -300,9 +300,8 @@ class PlayingInterface(QWidget):
         if index >= len(self.playlist):
             return
 
-        self.lyricWidget.setLoadingState(True)
-        self.desktopLyricInterface.updateWindow(self.playlist[index])
         self.currentIndex = index
+        self.__getLyric()
         self.songListWidget.setCurrentIndex(index)
         # background cover will be updated by songInfoCardChute's signal
         self.songInfoCardChute.setCurrentIndex(index)
@@ -384,6 +383,7 @@ class PlayingInterface(QWidget):
         self.removeSongSignal.emit(index)
 
         if len(self.playlist) == 0:
+            self.desktopLyricInterface.clear()
             self.__setGuideLabelHidden(False)
 
     @handleSelectionMode
@@ -538,16 +538,23 @@ class PlayingInterface(QWidget):
 
     def __getLyric(self):
         """ get lyrics of currently played song """
-        if not self.playlist:
+        if not 0 <= self.currentIndex < len(self.playlist):
+            self.desktopLyricInterface.clear()
             return
 
         songInfo = self.playlist[self.currentIndex]
         if self.getLyricThread.songInfo == songInfo:
-            return
+            if self.desktopLyricInterface.songInfo == songInfo:
+                return
 
         self.lyricWidget.setLoadingState(True)
         self.desktopLyricInterface.updateWindow(songInfo)
         self.getLyricThread.get(songInfo)
+
+    def __applyCurrentLyric(self, lyric):
+        if (0 <= self.currentIndex < len(self.playlist) and
+                self.playlist[self.currentIndex] == self.getLyricThread.songInfo):
+            self.setLyric(lyric)
 
     def __reloadLyric(self):
         """ reload lyrics """
@@ -646,7 +653,7 @@ class PlayingInterface(QWidget):
         signalBus.albumBlurRadiusChanged.connect(
             self.albumCoverLabel.setBlurRadius)
 
-        self.getLyricThread.crawlFinished.connect(self.setLyric)
+        self.getLyricThread.crawlFinished.connect(self.__applyCurrentLyric)
         self.getMvUrlThread.crawlFinished.connect(self.__onCrawlMvUrlFinished)
         self.randomPlayAllButton.clicked.connect(signalBus.randomPlayAllSig)
 
@@ -660,8 +667,6 @@ class PlayingInterface(QWidget):
         self.songInfoCardChute.aniFinished.connect(self.__getLyric)
 
         # play bar signal
-        self.playBar.desktopLyricButton.lyricVisibleChanged.connect(
-            self.desktopLyricInterface.setVisible)
         self.playBar.pullUpButton.clicked.connect(
             self.__onShowPlaylistButtonClicked)
         self.playBar.showPlaylistButton.clicked.connect(
@@ -712,7 +717,3 @@ class PlayingInterface(QWidget):
             self.__onSelectionModeBarAlbumButtonClicked)
         self.selectionModeBar.addToButton.clicked.connect(
             self.__onSelectionModeBarAddToButtonClicked)
-
-        # desktop lyric interface signal
-        self.desktopLyricInterface.closeButton.clicked.connect(
-            lambda: self.playBar.desktopLyricButton.setLyricVisible(False))

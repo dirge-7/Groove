@@ -1,6 +1,6 @@
 # coding:utf-8
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QVBoxLayout
+from PyQt5.QtWidgets import QFrame, QScrollArea, QVBoxLayout, QWidget
 
 from .navigation_button import CreatePlaylistButton, ToolButton, NIF
 from .navigation_widget_base import NavigationWidgetBase
@@ -25,6 +25,12 @@ class NavigationBar(NavigationWidgetBase):
             NIF.MUSIC_IN_COLLECTION), (60, 62), parent=self)
         self.historyButton = ToolButton(
             NIF.path(NIF.RECENT), (60, 62), parent=self)
+        self.favoritesButton = ToolButton(NIF.favorite(), (60, 62), parent=self)
+        self.favoritesButton.setToolTip(self._favoritesLabel())
+        self.favoritesButton.setAccessibleName(self._favoritesLabel())
+        self.aiPlaylistButton = ToolButton(NIF.aiPlaylist(), (60, 62), parent=self)
+        self.aiPlaylistButton.setToolTip(self._aiPlaylistLabel())
+        self.aiPlaylistButton.setAccessibleName(self._aiPlaylistLabel())
         self.playingButton = ToolButton(
             NIF.path(NIF.PLAYING), (60, 62), parent=self)
         self.playlistButton = ToolButton(
@@ -37,14 +43,18 @@ class NavigationBar(NavigationWidgetBase):
 
         self.buttons = [
             self.showMenuButton, self.searchButton, self.myMusicButton,
-            self.historyButton, self.playingButton, self.playlistButton,
+            self.historyButton, self.favoritesButton, self.aiPlaylistButton,
+            self.playingButton, self.playlistButton,
             self.createPlaylistButton, self.settingButton
         ]
 
-        self._selectableButtons = self.buttons[2:6] + [self.settingButton]
+        self._selectableButtons = [
+            self.myMusicButton, self.historyButton, self.favoritesButton, self.aiPlaylistButton,
+            self.playingButton, self.playlistButton, self.settingButton
+        ]
 
         self._selectableButtonNames = [
-            'myMusicButton', 'historyButton', 'playingButton',
+            'myMusicButton', 'historyButton', 'favoritesButton', 'aiPlaylistButton', 'playingButton',
             'playlistButton', 'settingButton'
         ]
 
@@ -60,9 +70,25 @@ class NavigationBar(NavigationWidgetBase):
         self.vBox.addSpacing(40)
         self.vBox.setSpacing(0)
         self.vBox.setContentsMargins(0, 0, 0, 0)
-        for button in self.buttons[:-1]:
+        for button in self.buttons[:2]:
             self.vBox.addWidget(button)
 
+        scroll = QScrollArea(self)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        rows = QWidget()
+        layout = QVBoxLayout(rows)
+        layout.setSpacing(0)
+        layout.setContentsMargins(0, 0, 0, 0)
+        for button in self.buttons[2:-1]:
+            layout.addWidget(button)
+        layout.addStretch(1)
+        scroll.setWidget(rows)
+        rows.setAutoFillBackground(False)
+        scroll.viewport().setAutoFillBackground(False)
+        self.vBox.addWidget(scroll, 1)
         self.vBox.addWidget(self.settingButton, 0, Qt.AlignBottom)
         self.vBox.addSpacing(127)
         self.setLayout(self.vBox)

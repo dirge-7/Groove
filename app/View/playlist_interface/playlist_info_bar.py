@@ -13,14 +13,14 @@ from PyQt5.QtGui import QColor, QPalette
 class PlaylistInfoBar(CollapsingAppBarBase):
     """ Playlist information bar """
 
-    def __init__(self, playlist: Playlist, parent=None):
+    def __init__(self, playlist: Playlist, parent=None, favorites=False):
         self.__getPlaylistInfo(playlist)
         content = str(len(self.songInfos)) + \
             QObject().tr(" songs")+f' • {self.duration}'
         super().__init__(self.playlistName, content,
                          self.playlistCoverPath, 'playlist', parent)
 
-        self.setButtons([
+        self.setButtons([BF.PLAY, BF.ADD_TO] if favorites else [
             BF.PLAY, BF.ADD_FAVORITE, BF.ADD_TO,
             BF.RENAME, BF.DELETE
         ])

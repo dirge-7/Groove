@@ -8,6 +8,7 @@ from PyQt5.QtSql import QSqlDatabase
 from ..database.controller import (AlbumCoverController, AlbumInfoController,
                                    PlaylistController, RecentPlayController,
                                    SingerInfoController, SongInfoController)
+from ..database.controller.favorite_controller import FavoriteController
 from ..database.entity import SongInfo
 from .file_system import FileSystem
 
@@ -51,6 +52,7 @@ class Library(QObject):
         self.singerInfoController = SingerInfoController(db)
         self.playlistController = PlaylistController(db)
         self.recentPlayController = RecentPlayController(db)
+        self.favoriteController = FavoriteController(db, self)
 
         self.songInfos = []
         self.albumInfos = []
@@ -105,6 +107,7 @@ class Library(QObject):
         self.albumInfoController.albumInfoService.setDatabase(db)
         self.singerInfoController.singerInfoService.setDatabase(db)
         self.playlistController.playlistService.setDatabase(db)
+        self.favoriteController.favoriteService.setDatabase(db)
 
     def copyTo(self, library):
         """ copy data to another library """

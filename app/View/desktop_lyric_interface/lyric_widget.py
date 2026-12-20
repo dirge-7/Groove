@@ -108,8 +108,7 @@ class LyricWidget(QWidget):
 
         # stop running animations
         for ani in self.findChildren(QPropertyAnimation):
-            if ani.state() == ani.Running:
-                ani.stop()
+            ani.stop()
 
         # start scroll animation if text is too long
         fontMetrics = QFontMetrics(self.originFont)
@@ -184,6 +183,23 @@ class LyricWidget(QWidget):
         ani.setStartValue(start)
         ani.setEndValue(end)
         ani.setDuration(self.duration)
+
+    def syncPosition(self, elapsed, playing):
+        for ani in self.findChildren(QPropertyAnimation):
+            if ani.endValue() is None or (not self.hasTranslation() and
+                    ani in (self.translationMaskWidthAni, self.translationTextXAni)):
+                continue
+            position = min(elapsed, ani.duration())
+            if ani.state() == ani.Stopped and ani.currentTime() == position == ani.duration():
+                continue
+            if ani.state() == ani.Stopped:
+                ani.start()
+            if not playing and ani.state() == ani.Running:
+                ani.pause()
+            elif playing and ani.state() == ani.Paused:
+                ani.resume()
+            if not playing or abs(ani.currentTime()-position) > 100:
+                ani.setCurrentTime(position)
 
     def setPlay(self, isPlay: bool):
         """ set the play status of lyric """

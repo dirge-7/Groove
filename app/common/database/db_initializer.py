@@ -6,6 +6,7 @@ from PyQt5.QtWidgets import qApp
 
 from .service import (AlbumInfoService, PlaylistService, RecentPlayService,
                       SingerInfoService, SongInfoService)
+from .service.favorite_service import FavoriteService
 
 
 class DBInitializer:
@@ -29,3 +30,4 @@ class DBInitializer:
         SingerInfoService(db).createTable()
         PlaylistService(db).createTable()
         RecentPlayService(db).createTable()
+        FavoriteService(db).createTable()

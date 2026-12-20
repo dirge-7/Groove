@@ -45,7 +45,7 @@ class SongListWidget(NoScrollSongListWidget):
 
     playSignal = pyqtSignal(int)   # 将当前歌曲切换为指定的歌曲卡
 
-    def __init__(self, songInfos: List[SongInfo], parent=None):
+    def __init__(self, songInfos: List[SongInfo], parent=None, favorites=False):
         """
         Parameters
         ----------
@@ -56,6 +56,7 @@ class SongListWidget(NoScrollSongListWidget):
             父级窗口
         """
         super().__init__(songInfos, SongCardType.PLAYLIST_INTERFACE_SONG_CARD, parent)
+        self.favorites = favorites
         self.resize(1150, 758)
         self.createSongCards()
         setStyleSheet(self, 'song_list_widget')
@@ -65,8 +66,17 @@ class SongListWidget(NoScrollSongListWidget):
         if hitIndex < 0:
             return
 
+        if self.favorites:
+            row = self.indexAt(e.pos()).row()
+            if self.isInSelectionMode or not 0 <= row < len(self.songCards):
+                return
+            self.setCurrentRow(row)
+            self.setCurrentIndex(row)
+
         showDownload = self.currentSongInfo.file.startswith("http")
         contextMenu = SongCardListContextMenu(showDownload, self)
+        if self.favorites:
+            contextMenu.deleteAct.setText(self.tr("Remove from favorites"))
         self.__connectMenuSignalToSlot(contextMenu)
         contextMenu.exec(self.cursor().pos())
 
@@ -86,7 +96,8 @@ class SongListWidget(NoScrollSongListWidget):
     def __onRemoveButtonClicked(self, index, songCard=None):
         """ remove button clicked slot """
         songInfo = songCard.songInfo if songCard else self.sender().songInfo
-        self.removeSongCard(index)
+        if not self.favorites:
+            self.removeSongCard(index)
         self.removeSongSignal.emit(songInfo)
 
     def _connectSongCardSignalToSlot(self, songCard: PlaylistInterfaceSongCard):
@@ -104,8 +115,11 @@ class SongListWidget(NoScrollSongListWidget):
         menu.showPropertyAct.triggered.connect(self.showSongPropertyDialog)
         menu.viewOnlineAct.triggered.connect(
             lambda: signalBus.getSongDetailsUrlSig.emit(self.currentSongInfo, QueryServerType.WANYI))
-        menu.playAct.triggered.connect(
-            lambda: signalBus.playOneSongCardSig.emit(self.currentSongInfo))
+        if self.favorites:
+            menu.playAct.triggered.connect(lambda: self.playSignal.emit(self.currentRow()))
+        else:
+            menu.playAct.triggered.connect(
+                lambda: signalBus.playOneSongCardSig.emit(self.currentSongInfo))
         menu.nextSongAct.triggered.connect(
             lambda: signalBus.nextToPlaySig.emit([self.currentSongInfo]))
         menu.deleteAct.triggered.connect(

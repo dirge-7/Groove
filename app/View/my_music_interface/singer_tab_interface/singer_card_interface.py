@@ -6,7 +6,6 @@ from common.database.entity import SingerInfo
 from common.library import Library
 from common.signal_bus import signalBus
 from common.style_sheet import setStyleSheet
-from common.thread.singer_avatar_downloader import SingerAvatarDownloader
 from components.singer_card import (GridSingerCardView, SingerBlurBackground,
                                     SingerCard, SingerCardType)
 from PyQt5.QtCore import QFile, QParallelAnimationGroup, QPoint, Qt, pyqtSignal
@@ -56,10 +55,7 @@ class SingerCardView(QWidget):
 
         self.__setQss()
         self.sortByFirstLetter()
-        self.__downloadAvatars()
-
-        signalBus.downloadAvatarFinished.connect(
-            lambda s, p: self.singerCardMap[s].updateAvatar(p))
+        signalBus.downloadAvatarFinished.connect(self.updateAvatar)
 
     def __createSingerCardView(self, singerCards: List[SingerCard], title=None):
         """ create a singer card view """
@@ -254,7 +250,6 @@ class SingerCardView(QWidget):
         # resort album cards
         self.singerCardMap = {i.singer: i for i in self.singerCards}
         self.sortByFirstLetter()
-        self.__downloadAvatars()
 
         self.guideLabel.setHidden(bool(singerInfos))
 
@@ -266,10 +261,7 @@ class SingerCardView(QWidget):
         view = self.firstViewMap[label]
         return view.y() - self.vBoxLayout.contentsMargins().top()
 
-    def __downloadAvatars(self):
-        """ download avatars """
-        singers = []
-        for v in self.singerCardViews:
-            singers.extend([i.singer for i in v.singerCards])
-
-        SingerAvatarDownloader.download(singers)
+    def updateAvatar(self, singer, path):
+        card = self.singerCardMap.get(singer)
+        if card is not None:
+            card.updateAvatar(path)

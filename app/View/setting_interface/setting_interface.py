@@ -109,6 +109,14 @@ class SettingInterface(SmoothScrollArea):
             parent=self.mediaInfoGroup
         )
 
+        self.resourceSwitch = SwitchSettingCard(
+            SIF.path(SIF.WEB), self.tr("自动补全歌词、专辑封面和歌手头像"),
+            self.tr("导入时联网查询歌曲信息，仅保存到缓存，不修改音频文件"),
+            config.autoCompleteResources, self.mediaInfoGroup)
+        self.resourceScan = PushSettingCard(
+            self.tr("联网扫描"), SIF.path(SIF.DOWNLOAD), self.tr("补全音乐库缺失资源"),
+            self.tr("扫描歌词、专辑封面和歌手头像，跳过已有的有效资源"), self.mediaInfoGroup)
+
         # online music
         self.onlineMusicGroup = SettingCardGroup(
             self.tr('Online Music'), self.scrollWidget)
@@ -307,6 +315,8 @@ class SettingInterface(SmoothScrollArea):
         self.personalGroup.addSettingCard(self.languageCard)
 
         self.mediaInfoGroup.addSettingCard(self.crawlMetadataCard)
+        self.mediaInfoGroup.addSettingCard(self.resourceSwitch)
+        self.mediaInfoGroup.addSettingCard(self.resourceScan)
 
         self.onlineMusicGroup.addSettingCard(self.onlinePageSizeCard)
         self.onlineMusicGroup.addSettingCard(self.onlineMusicQualityCard)

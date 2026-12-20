@@ -49,6 +49,7 @@ class SingerInfoBar(CollapsingAppBarBase):
 
     def updateCover(self, coverPath: str):
         """ update cover """
+        self.coverPath = coverPath
         self.coverLabel.setPixmap(QPixmap(coverPath))
         self.blurLabel.updateWindow(coverPath, 8)
         self.__adjustBlurLabel()

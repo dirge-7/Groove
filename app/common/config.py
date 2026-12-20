@@ -264,6 +264,12 @@ class ColorConfigItem(ConfigItem):
 class Config(Singleton, QObject):
     """ Config of app """
 
+    aiBaseUrl = ConfigItem("AIPlaylist", "BaseUrl", "")
+    aiModel = ConfigItem("AIPlaylist", "Model", "")
+    aiTimeout = RangeConfigItem("AIPlaylist", "Timeout", 45, RangeValidator(10, 120))
+    aiMaxCandidates = RangeConfigItem("AIPlaylist", "MaxCandidates", 80, RangeValidator(20, 150))
+    aiJsonMode = ConfigItem("AIPlaylist", "JsonMode", True, BoolValidator())
+
     # folders
     musicFolders = ConfigItem(
         "Folders", "LocalMusic", [], FolderListValidator())
@@ -320,6 +326,9 @@ class Config(Singleton, QObject):
         "PlayingInterface", "AlbumBlurRadius", 12, RangeValidator(0, 40))
 
     # desktop lyric
+    miniGeometry = ConfigItem("MiniPlayer", "Geometry", [])
+    compactMiniLayout = ConfigItem("MiniPlayer", "CompactLayout", False, BoolValidator())
+    desktopLyricEnabled = ConfigItem("DesktopLyric", "Enabled", False, BoolValidator())
     deskLyricFontColor = ColorConfigItem("DesktopLyric", "FontColor", Qt.white)
     deskLyricHighlightColor = ColorConfigItem(
         "DesktopLyric", "HighlightColor", "#0099BC")
@@ -333,6 +342,9 @@ class Config(Singleton, QObject):
         "DesktopLyric", "FontFamily", "Microsoft YaHei")
     deskLyricAlignment = OptionsConfigItem(
         "DesktopLyric", "Alignment", "Center", OptionsValidator(["Center", "Left", "Right"]))
+
+    autoCompleteResources = ConfigItem(
+        "MediaInfo", "AutoCompleteResources", False, BoolValidator())
 
     # embedded lyrics
     preferEmbedLyric = ConfigItem(

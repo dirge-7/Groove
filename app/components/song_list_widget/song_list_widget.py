@@ -60,6 +60,7 @@ class SongListWidget(NoScrollSongListWidget):
         """
         super().__init__(songInfos, SongCardType.SONG_TAB_SONG_CARD, parent)
         self.resize(1150, 758)
+        self.favoriteController = None
         self.sortMode = "Date added"
         self.sortModeMap = {
             "Date added": "createTime",
@@ -90,8 +91,25 @@ class SongListWidget(NoScrollSongListWidget):
         hitIndex = self.indexAt(e.pos()).column()
         if hitIndex > -1:
             contextMenu = SongCardListContextMenu(self)
+            if self.favoriteController and not self.isInSelectionMode:
+                row = self.indexAt(e.pos()).row()
+                if 0 <= row < len(self.songCards):
+                    self.__addFavoriteAction(contextMenu, self.songCards[row].songInfo)
             self.__connectMenuSignalToSlot(contextMenu)
             contextMenu.exec(self.cursor().pos())
+
+    def __addFavoriteAction(self, menu, songInfo):
+        favorite = self.favoriteController.contains(songInfo.file)
+        action = QAction(self.tr("Remove from favorites") if favorite else self.tr("Add to favorites"), menu)
+        action.setEnabled(favorite is not None)
+        action.triggered.connect(
+            lambda: self.__setFavorite(songInfo, not favorite))
+        menu.addAction(action)
+
+    def __setFavorite(self, songInfo, favorite):
+        if not self.favoriteController.setFavorite(songInfo.file, favorite):
+            MessageDialog(self.tr("Could not update favorites"),
+                          self.tr("Please try again."), self.window()).exec()
 
     def __onSongCardDoubleClicked(self, index: int):
         """ song card double clicked slot """

@@ -16,6 +16,7 @@ class PlaylistCardInterface(PlaylistSelectionModeInterface):
     """ Playlist card interface """
 
     createPlaylistSig = pyqtSignal()
+    openFavoritesSig = pyqtSignal()
 
     def __init__(self, library: Library, parent=None):
         self.sortMode = "modifiedTime"
@@ -39,6 +40,7 @@ class PlaylistCardInterface(PlaylistSelectionModeInterface):
         self.whiteMask = QWidget(self)
         self.playlistLabel = QLabel(self.tr("Playlist"), self)
         self.sortModeLabel = QLabel(self.tr("Sort by:"), self)
+        self.favoritesButton = QPushButton(self.tr("My favorites"), self)
         self.sortModeButton = QPushButton(self.tr("Date modified"), self)
         c = getIconColor()
         self.createPlaylistButton = ThreeStatePushButton(
@@ -84,6 +86,7 @@ class PlaylistCardInterface(PlaylistSelectionModeInterface):
         self.sortModeLabel.move(
             self.createPlaylistButton.geometry().right()+30, 135)
         self.sortModeButton.move(self.sortModeLabel.geometry().right()+7, 132)
+        self.favoritesButton.move(self.sortModeButton.geometry().right()+24, 132)
 
     def __setQss(self):
         """ set style sheet """
@@ -91,6 +94,7 @@ class PlaylistCardInterface(PlaylistSelectionModeInterface):
         self.playlistLabel.setObjectName("playlistLabel")
         self.sortModeLabel.setObjectName("sortModeLabel")
         self.sortModeButton.setObjectName("sortModeButton")
+        self.favoritesButton.setObjectName("sortModeButton")
         self.createPlaylistButton.setObjectName("createPlaylistButton")
         self.sortModeMenu.setObjectName("sortModeMenu")
         self.guideLabel.setObjectName('guideLabel')
@@ -103,6 +107,7 @@ class PlaylistCardInterface(PlaylistSelectionModeInterface):
         self.createPlaylistButton.adjustSize()
         self.sortModeLabel.adjustSize()
         self.sortModeButton.adjustSize()
+        self.favoritesButton.adjustSize()
         self.guideLabel.adjustSize()
 
     def resizeEvent(self, e):
@@ -142,3 +147,4 @@ class PlaylistCardInterface(PlaylistSelectionModeInterface):
         """ connect signal to slot """
         self.sortModeButton.clicked.connect(self.__showSortModeMenu)
         self.createPlaylistButton.clicked.connect(self.createPlaylistSig)
+        self.favoritesButton.clicked.connect(self.openFavoritesSig)

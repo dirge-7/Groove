@@ -14,6 +14,7 @@ class SongInfoController:
 
     def __init__(self, db: QSqlDatabase = None):
         self.songInfoService = SongInfoService(db)
+        self.newSongInfos = []
 
     def getSongInfosFromCache(self, files: List[Path]):
         """ get song information from cache and update database
@@ -51,6 +52,7 @@ class SongInfoController:
                 expiredSongInfos.append(songInfo)
 
         newSongInfos = [reader.read(i) for i in addedFiles]
+        self.newSongInfos = newSongInfos
         songInfos.extend(newSongInfos)
         songInfos.sort(key=lambda i: i.createTime, reverse=True)
 

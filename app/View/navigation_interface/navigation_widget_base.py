@@ -1,6 +1,6 @@
 # coding:utf-8
 from common.style_sheet import setStyleSheet
-from PyQt5.QtCore import QFile, pyqtSignal
+from PyQt5.QtCore import QCoreApplication, pyqtSignal
 from PyQt5.QtWidgets import QWidget
 
 
@@ -23,6 +23,12 @@ class NavigationWidgetBase(QWidget):
         self.currentButton = None
 
         setStyleSheet(self, 'navigation')
+
+    def _favoritesLabel(self):
+        return QCoreApplication.translate("PlaylistInterface", "My favorites")
+
+    def _aiPlaylistLabel(self):
+        return QCoreApplication.translate("AIPlaylistInterface", "AI Playlist Assistant")
 
     def _connectButtonClickedSigToSlot(self):
         """ _connect button clicked signal to slot """

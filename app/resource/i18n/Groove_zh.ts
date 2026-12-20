@@ -1513,6 +1513,10 @@
         <source>There is nothing to display here. Try a different filter.</source>
         <translation>这里没有可显示的内容。请尝试其他筛选器。</translation>
     </message>
+    <message>
+        <source>My favorites</source>
+        <translation>我的收藏</translation>
+    </message>
 </context>
 <context>
     <name>PlaylistCardViewBase</name>
@@ -1655,6 +1659,22 @@
         <location filename="../../View/playlist_interface/playlist_interface.py" line="191"/>
         <source>Audio files</source>
         <translation>音频文件</translation>
+    </message>
+    <message>
+        <source>My favorites</source>
+        <translation>我的收藏</translation>
+    </message>
+    <message>
+        <source>No favorite songs yet</source>
+        <translation>还没有收藏歌曲</translation>
+    </message>
+    <message>
+        <source>Could not update favorites</source>
+        <translation>无法更新收藏</translation>
+    </message>
+    <message>
+        <source>Please try again.</source>
+        <translation>请重试。</translation>
     </message>
 </context>
 <context>
@@ -3106,6 +3126,22 @@
         <source>Download</source>
         <translation>下载</translation>
     </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>收藏</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>取消收藏</translation>
+    </message>
+    <message>
+        <source>Could not update favorites</source>
+        <translation>无法更新收藏</translation>
+    </message>
+    <message>
+        <source>Please try again.</source>
+        <translation>请重试。</translation>
+    </message>
 </context>
 <context>
     <name>SongPropertyDialog</name>
@@ -3682,6 +3718,232 @@
         <location filename="../../View/more_search_result_interface/more_search_result_interface.py" line="100"/>
         <source>search result for singers</source>
         <translation>的歌手搜索结果</translation>
+    </message>
+</context>
+<context>
+    <name>AIModelConfigDialog</name>
+    <message>
+        <source>Model settings</source>
+        <translation>模型设置</translation>
+    </message>
+    <message>
+        <source>Request JSON output</source>
+        <translation>请求 JSON 格式输出</translation>
+    </message>
+    <message>
+        <source>API base URL</source>
+        <translation>API 基础地址</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>模型</translation>
+    </message>
+    <message>
+        <source>API key for this session</source>
+        <translation>本次会话的 API 密钥</translation>
+    </message>
+    <message>
+        <source>Read timeout (seconds)</source>
+        <translation>读取超时（秒）</translation>
+    </message>
+    <message>
+        <source>Maximum candidates</source>
+        <translation>候选歌曲上限</translation>
+    </message>
+    <message>
+        <source>The connection test sends a short message without songs.</source>
+        <translation>连接测试只发送一条简短消息，不含歌曲数据。</translation>
+    </message>
+    <message>
+        <source>Test connection</source>
+        <translation>测试连接</translation>
+    </message>
+    <message>
+        <source>Enter a valid API base URL and model. Remote URLs must use HTTPS.</source>
+        <translation>请输入有效的 API 基础地址和模型。远程地址须使用 HTTPS。</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Advanced settings</source>
+        <translation>高级设置</translation>
+    </message>
+    <message>
+        <source>Increase this if your model often takes longer to respond.</source>
+        <translation>如果模型经常来不及响应，可调大此值。</translation>
+    </message>
+    <message>
+        <source>Limits how many local songs the model can consider per request.</source>
+        <translation>限制每次请求交给模型参考的本地歌曲数量，不是生成首数。</translation>
+    </message>
+</context>
+<context>
+    <name>AIPlaylistInterface</name>
+    <message>
+        <source>AI Playlist Assistant</source>
+        <translation>AI 智能歌单助手</translation>
+    </message>
+    <message>
+        <source>Model settings</source>
+        <translation>模型设置</translation>
+    </message>
+    <message>
+        <source>For example, 8 songs for my commute, under 40 minutes</source>
+        <translation>例如：适合通勤的 8 首歌，总时长不超过 40 分钟</translation>
+    </message>
+    <message>
+        <source>Describe your playlist</source>
+        <translation>描述你想要的歌单</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>生成歌单</translation>
+    </message>
+    <message>
+        <source>No.</source>
+        <translation>序号</translation>
+    </message>
+    <message>
+        <source>Song</source>
+        <translation>歌曲</translation>
+    </message>
+    <message>
+        <source>Artist</source>
+        <translation>歌手</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation>时长</translation>
+    </message>
+    <message>
+        <source>Reason</source>
+        <translation>推荐理由</translation>
+    </message>
+    <message>
+        <source>Play now</source>
+        <translation>立即播放</translation>
+    </message>
+    <message>
+        <source>Save as playlist</source>
+        <translation>保存为歌单</translation>
+    </message>
+    <message>
+        <source>Clear preview</source>
+        <translation>清空预览</translation>
+    </message>
+    <message>
+        <source>Configure a model before generating a playlist.</source>
+        <translation>请先配置模型，再生成歌单。</translation>
+    </message>
+    <message>
+        <source>Generation sends your request and song metadata to the local model.</source>
+        <translation>生成时会将你的需求和歌曲元数据发送给本地模型。</translation>
+    </message>
+    <message>
+        <source>Generation sends your request and song metadata to {0}.</source>
+        <translation>生成时会将你的需求和歌曲元数据发送到 {0}。</translation>
+    </message>
+    <message>
+        <source>Testing the model connection…</source>
+        <translation>正在测试模型连接…</translation>
+    </message>
+    <message>
+        <source>Describe the playlist you want to make.</source>
+        <translation>请描述你想要的歌单。</translation>
+    </message>
+    <message>
+        <source>Keep your request within 2,000 characters.</source>
+        <translation>请将需求限制在 2,000 个字符以内。</translation>
+    </message>
+    <message>
+        <source>Generating playlist…</source>
+        <translation>正在生成歌单…</translation>
+    </message>
+    <message>
+        <source>Model connection succeeded.</source>
+        <translation>模型连接成功。</translation>
+    </message>
+    <message>
+        <source>Check the API base URL, model and API key in Model settings.</source>
+        <translation>请在模型设置中检查 API 基础地址、模型和密钥。</translation>
+    </message>
+    <message>
+        <source>Could not connect to the model service.</source>
+        <translation>无法连接模型服务。</translation>
+    </message>
+    <message>
+        <source>The model request timed out. Try again.</source>
+        <translation>模型请求超时，请重试。</translation>
+    </message>
+    <message>
+        <source>The model service rejected the API key or permissions.</source>
+        <translation>模型服务拒绝了 API 密钥或访问权限。</translation>
+    </message>
+    <message>
+        <source>The model service rate limit was reached. Try again later.</source>
+        <translation>模型服务已限流，请稍后重试。</translation>
+    </message>
+    <message>
+        <source>The model service is unavailable. Try again later.</source>
+        <translation>模型服务暂不可用，请稍后重试。</translation>
+    </message>
+    <message>
+        <source>The model service rejected the request. Check the model settings.</source>
+        <translation>模型服务拒绝了请求，请检查模型设置。</translation>
+    </message>
+    <message>
+        <source>The model returned an invalid response. Try generating again.</source>
+        <translation>模型返回的内容格式有误，请重新生成。</translation>
+    </message>
+    <message>
+        <source>No usable local songs meet the requirements. Check your library and duration limit.</source>
+        <translation>没有符合条件的可用本地歌曲，请检查曲库和时长限制。</translation>
+    </message>
+    <message>
+        <source>The model did not return any usable songs. Try changing your request.</source>
+        <translation>模型未返回可用歌曲，请尝试调整需求。</translation>
+    </message>
+    <message>
+        <source>Playlist preview</source>
+        <translation>歌单预览</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>未知</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <source>{0} songs · {1}</source>
+        <translation>{0} 首 · {1}</translation>
+    </message>
+    <message>
+        <source>Some durations are unknown</source>
+        <translation>部分歌曲时长未知</translation>
+    </message>
+    <message>
+        <source>Requested {0} songs</source>
+        <translation>目标 {0} 首</translation>
+    </message>
+    <message>
+        <source>Differs from the requested duration</source>
+        <translation>与期望时长有偏差</translation>
+    </message>
+    <message>
+        <source>Regenerate</source>
+        <translation>重新生成</translation>
+    </message>
+    <message>
+        <source>Songs whose files are no longer available were removed.</source>
+        <translation>已移除文件不可用的歌曲。</translation>
     </message>
 </context>
 </TS>

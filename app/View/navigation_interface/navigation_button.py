@@ -1,7 +1,9 @@
 # coding:utf-8
+from typing import Union
+
 from common.config import config, Theme
 from common.icon import getIconColor, drawSvgIcon
-from PyQt5.QtCore import QPoint, Qt, QRectF, QSize
+from PyQt5.QtCore import QByteArray, QPoint, Qt, QRectF, QSize
 from PyQt5.QtGui import QBrush, QColor, QPainter, QPolygon, QPixmap
 from PyQt5.QtWidgets import QPushButton
 
@@ -27,6 +29,28 @@ class NavigationIconFactory:
         path = f":/images/navigation_interface/{iconType}_{getIconColor()}.svg"
         return path
 
+    @staticmethod
+    def favorite():
+        color = getIconColor()
+        return QByteArray(
+            ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+             f'<path fill="none" stroke="{color}" stroke-width="1.6" stroke-linejoin="round" '
+             'd="M12 21 3.7 12.7A5.25 5.25 0 0 1 11.1 5.3l.9.9.9-.9a5.25 5.25 0 0 1 7.4 7.4Z"/>'
+             '</svg>').encode('ascii')
+        )
+
+    @staticmethod
+    def aiPlaylist():
+        color = getIconColor()
+        return QByteArray(
+            ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+             f'<path stroke="{color}" stroke-width="1.6" stroke-linecap="round" '
+             'd="M3 5h9M3 10h7M3 15h6M3 20h11"/>'
+             f'<path fill="none" stroke="{color}" stroke-width="1.5" stroke-linejoin="round" '
+             'd="M17 5l1.45 4.55L23 11l-4.55 1.45L17 17l-1.45-4.55L11 11l4.55-1.45Z"/>'
+             '</svg>').encode('ascii')
+        )
+
 
 NIF = NavigationIconFactory
 
@@ -34,12 +58,13 @@ NIF = NavigationIconFactory
 class NavigationButton(QPushButton):
     """ Navigation push button """
 
-    def __init__(self, iconPath: str, text="", buttonSize: tuple = (60, 60), iconSize=(20, 20), parent=None):
+    def __init__(self, iconPath: Union[str, QByteArray], text="", buttonSize: tuple = (60, 60),
+                 iconSize=(20, 20), parent=None):
         """
         Parameters
         ----------
-        iconPath: str
-            icon path
+        iconPath: str | QByteArray
+            SVG resource path or SVG data
 
         text: str
             button text

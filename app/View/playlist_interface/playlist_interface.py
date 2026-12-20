@@ -26,7 +26,7 @@ class PlaylistInterface(SongSelectionModeInterface):
     removeSongSig = pyqtSignal(str, list)         # 从播放列表中移除歌曲
     switchToAlbumCardInterfaceSig = pyqtSignal()  # 切换到专辑卡界面
 
-    def __init__(self, library: Library, playlist: Playlist = None, parent=None):
+    def __init__(self, library: Library, playlist: Playlist = None, parent=None, favorites=False):
         """
         Parameters
         ----------
@@ -40,14 +40,15 @@ class PlaylistInterface(SongSelectionModeInterface):
             parent window
         """
         self.library = library
+        self.favorites = favorites
         self.__getPlaylistInfo(playlist)
         super().__init__(
-            SongListWidget(self.songInfos),
+            SongListWidget(self.songInfos, favorites=favorites),
             SelectionModeBarType.PLAYLIST,
             parent
         )
 
-        self.playlistInfoBar = PlaylistInfoBar(self.playlist, self)
+        self.playlistInfoBar = PlaylistInfoBar(self.playlist, self, favorites=favorites)
         self.noMusicLabel = QLabel(self.tr("No music in playlist?"), self)
         c = getIconColor()
         self.addMusicButton = ThreeStatePushButton(
@@ -62,6 +63,28 @@ class PlaylistInterface(SongSelectionModeInterface):
         )
 
         self.__initWidget()
+        if favorites:
+            self.noMusicLabel.setText(self.tr("No favorite songs yet"))
+            self.library.favoriteController.changed.connect(self.refreshFavorites)
+            self.library.fileAdded.connect(self.refreshFavorites)
+            self.library.fileRemoved.connect(self.refreshFavorites)
+            self.__onSongListWidgetEmptyChanged(True)
+
+    def refreshFavorites(self):
+        if not self.favorites:
+            return
+
+        songs = self.library.favoriteController.listSongs(self.library.songInfos)
+        if songs is None:
+            self.__showFavoriteError()
+            return
+
+        self.updateWindow(Playlist(name=self.tr("My favorites"), songInfos=songs))
+        self.__onSongListWidgetEmptyChanged(not songs)
+
+    def __showFavoriteError(self):
+        MessageDialog(self.tr("Could not update favorites"),
+                      self.tr("Please try again."), self.window()).exec()
 
     def __initWidget(self):
         """ initialize widgets """
@@ -129,6 +152,15 @@ class PlaylistInterface(SongSelectionModeInterface):
         self.playlistName = self.playlist.name
 
     def _onDelete(self):
+        if self.favorites:
+            songs = [card.songInfo for card in self.songListWidget.checkedSongCards]
+            if songs:
+                if self.library.favoriteController.remove(songs):
+                    self.exitSelectionMode()
+                else:
+                    self.__showFavoriteError()
+            return
+
         songInfos = []
         for songCard in self.songListWidget.checkedSongCards.copy():
             songCard.setChecked(False)
@@ -172,6 +204,11 @@ class PlaylistInterface(SongSelectionModeInterface):
 
     def __onSongListWidgetRemoveSongs(self, songInfo: SongInfo):
         """ song list widget remove songs slot """
+        if self.favorites:
+            if not self.library.favoriteController.remove([songInfo]):
+                self.__showFavoriteError()
+            return
+
         self.playlistInfoBar.updateWindow(self.playlist)
         self.removeSongSig.emit(self.playlistName, [songInfo])
         self.adjustScrollHeight()
@@ -180,7 +217,7 @@ class PlaylistInterface(SongSelectionModeInterface):
 
     def __onSongListWidgetEmptyChanged(self, isEmpty):
         """ song list widget empty changed slot """
-        self.addMusicButton.setVisible(isEmpty)
+        self.addMusicButton.setVisible(isEmpty and not self.favorites)
         self.noMusicLabel.setVisible(isEmpty)
 
     def __showAddFolderToPlaylistDialog(self):
@@ -210,7 +247,7 @@ class PlaylistInterface(SongSelectionModeInterface):
 
         # playlist information bar signal
         self.playlistInfoBar.playSig.connect(
-            lambda: signalBus.playCheckedSig.emit(self.songInfos))
+            lambda: self.songInfos and signalBus.playCheckedSig.emit(self.songInfos))
         self.playlistInfoBar.addToPlayingPlaylistSig.connect(
             lambda: signalBus.addSongsToPlayingPlaylistSig.emit(self.songInfos))
         self.playlistInfoBar.addToNewCustomPlaylistSig.connect(

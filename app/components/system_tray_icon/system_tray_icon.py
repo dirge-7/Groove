@@ -4,8 +4,17 @@ from common.database.entity import SongInfo
 from common.signal_bus import signalBus
 from components.widgets.menu import MIF, DWMMenu
 from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtGui import QFont, QFontMetrics, QIcon
-from PyQt5.QtWidgets import QAction, QApplication, QSystemTrayIcon
+from PyQt5.QtGui import QIcon
+from PyQt5.QtWidgets import QAction, QProxyStyle, QStyle, QSystemTrayIcon
+
+
+class TrayMenuStyle(QProxyStyle):
+    """Keep tray icons in logical pixels on high-DPI Windows displays."""
+
+    def pixelMetric(self, metric, option=None, widget=None):
+        if metric == QStyle.PM_SmallIconSize:
+            return 16
+        return super().pixelMetric(metric, option, widget)
 
 
 class SystemTrayIcon(QSystemTrayIcon):
@@ -64,11 +73,8 @@ class SystemTrayIcon(QSystemTrayIcon):
         text = singer + ' - ' + songName
         self.setToolTip(text)
 
-        font = QFont('Microsoft YaHei')
-        font.setPixelSize(18)
-        fontMetric = QFontMetrics(font)
         self.menu.songAct.setText(
-            fontMetric.elidedText(text, Qt.ElideRight, 235))
+            self.menu.fontMetrics().elidedText(text, Qt.ElideRight, 144).replace('&', '&&'))
 
     def clearPlaylist(self):
         """ clear playlist """
@@ -97,8 +103,27 @@ class SystemTrayMenu(DWMMenu):
         self.addActions([
             self.songAct, self.playAct, self.lastSongAct, self.nextSongAct])
         self.addSeparator()
+        self.restoreAct = self.addAction(self.tr("显示主窗口"))
+        self.miniAct = self.addAction(self.tr("迷你播放器"))
+        self.lyricAct = self.addAction(self.tr("桌面歌词"))
+        self.lyricAct.setCheckable(True)
+        self.hidePlayerAct = self.addAction(self.tr("隐藏播放器"))
+        self.addSeparator()
         self.addAction(self.settingsAct)
         self.addSeparator()
         self.addAction(self.exitAct)
         self.setObjectName('systemTrayMenu')
-        self.setStyle(QApplication.style())
+        self.trayStyle = TrayMenuStyle()
+        self.trayStyle.setParent(self)
+        self.setStyle(self.trayStyle)
+        self.setStyleSheet(self.styleSheet() + """
+            QMenu#systemTrayMenu {
+                font: 12px 'Microsoft YaHei UI';
+                width: 198px;
+                padding: 4px 0;
+            }
+            QMenu#systemTrayMenu::item { padding: 5px 12px 5px 14px; }
+            QMenu#systemTrayMenu::icon { padding: 0 0 0 12px; }
+            QMenu#systemTrayMenu::separator { margin: 3px 0; }
+        """)
+        self.ensurePolished()

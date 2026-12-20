@@ -35,6 +35,8 @@ class NavigationMenu(NavigationWidget):
         # connect signal to slot
         signalBus.switchToPlaylistInterfaceSig.connect(self.aniHide)
         self.myMusicButton.clicked.connect(self.aniHide)
+        self.favoritesButton.clicked.connect(self.aniHide)
+        self.aiPlaylistButton.clicked.connect(self.aniHide)
         self.settingButton.clicked.connect(self.aniHide)
 
     def resizeEvent(self, e):

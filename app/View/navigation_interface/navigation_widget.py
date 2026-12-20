@@ -12,6 +12,9 @@ from .navigation_widget_base import NavigationWidgetBase
 from .search_line_edit import SearchLineEdit
 
 
+PLAYLIST_TOP = 310
+
+
 class NavigationWidget(NavigationWidgetBase):
     """ Navigation widget """
 
@@ -33,6 +36,10 @@ class NavigationWidget(NavigationWidgetBase):
             NIF.path(NIF.MUSIC_IN_COLLECTION), self.tr("My music"), (400, 60), parent=self.scrollWidget)
         self.historyButton = PushButton(
             NIF.path(NIF.RECENT), self.tr("Recent plays"), (400, 62), parent=self.scrollWidget)
+        self.favoritesButton = PushButton(
+            NIF.favorite(), self._favoritesLabel(), (400, 62), parent=self.scrollWidget)
+        self.aiPlaylistButton = PushButton(
+            NIF.aiPlaylist(), self._aiPlaylistLabel(), (400, 62), parent=self.scrollWidget)
         self.playingButton = PushButton(
             NIF.path(NIF.PLAYING), self.tr("Now playing"), (400, 62), parent=self.scrollWidget)
         self.playlistButton = PushButton(
@@ -48,6 +55,8 @@ class NavigationWidget(NavigationWidgetBase):
         self._selectableButtons = [
             self.myMusicButton,
             self.historyButton,
+            self.favoritesButton,
+            self.aiPlaylistButton,
             self.playingButton,
             self.playlistButton,
             self.settingButton,
@@ -56,6 +65,8 @@ class NavigationWidget(NavigationWidgetBase):
         self._selectableButtonNames = [
             "myMusicButton",
             "historyButton",
+            "favoritesButton",
+            "aiPlaylistButton",
             "playingButton",
             "playlistButton",
             "settingButton",
@@ -82,10 +93,12 @@ class NavigationWidget(NavigationWidgetBase):
 
         self.historyButton.move(0, 62)
         self.showBarButton.move(0, 40)
-        self.playingButton.move(0, 124)
-        self.playlistButton.move(0, 186)
+        self.favoritesButton.move(0, 124)
+        self.aiPlaylistButton.move(0, 186)
+        self.playingButton.move(0, 248)
+        self.playlistButton.move(0, PLAYLIST_TOP)
         self.searchLineEdit.move(15, 108)
-        self.createPlaylistButton.move(340, 186)
+        self.createPlaylistButton.move(340, PLAYLIST_TOP)
         self.settingButton.move(0, self.height() - 187)
         self.__addPlaylistNameButtonsToScrollWidget()
         self.__adjustScrollWidgetHeight()
@@ -108,12 +121,12 @@ class NavigationWidget(NavigationWidgetBase):
     def __addPlaylistNameButtonsToScrollWidget(self):
         """ add playlist name buttons to scroll widget """
         for index, button in enumerate(self.playlistNameButtons):
-            button.move(0, 246 + index * 62)
+            button.move(0, PLAYLIST_TOP + self.playlistButton.height() + index * 62)
             button.show()
 
     def __adjustScrollWidgetHeight(self):
         """ adjust the height of scroll widget """
-        buttonHeight = 246 + 62 * len(self.playlistNames)
+        buttonHeight = PLAYLIST_TOP + self.playlistButton.height() + 62 * len(self.playlistNames)
         height = self.height()-346 if self.height()-346 > buttonHeight else buttonHeight
         self.scrollWidget.resize(400, height)
 
@@ -175,4 +188,4 @@ class ScrollWidget(QWidget):
         pen = QPen(QColor(c, c, c, 30))
         pen.setCosmetic(True)
         painter.setPen(pen)
-        painter.drawLine(15, 185, self.width() - 15, 185)
+        painter.drawLine(15, PLAYLIST_TOP - 1, self.width() - 15, PLAYLIST_TOP - 1)

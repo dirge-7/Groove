@@ -10,8 +10,7 @@ from components.frameless_window import FramelessWindow
 from components.widgets.label import BlurCoverLabel
 from PyQt5.QtCore import (QAbstractAnimation, QEasingCurve, QEvent,
                           QParallelAnimationGroup, QPoint, QPropertyAnimation,
-                          Qt, pyqtSignal)
-from PyQt5.QtGui import QFont, QFontMetrics
+                          QSize, Qt, pyqtSignal)
 from PyQt5.QtWidgets import QGraphicsOpacityEffect, QLabel, QSlider, QWidget
 
 from .buttons import PlayButton, SmallestPlayModeButton, CIF
@@ -24,6 +23,7 @@ class SmallestPlayInterface(FramelessWindow):
     CYCLE_LEFT_SHIFT = 0
     CYCLE_RIGHT_SHIFT = 1
     exitSmallestPlayInterfaceSig = pyqtSignal()
+    hidePlayerRequested = pyqtSignal()
 
     def __init__(self, playlist: List[SongInfo] = None, parent=None):
         super().__init__(parent)
@@ -48,8 +48,10 @@ class SmallestPlayInterface(FramelessWindow):
 
     def __initWidget(self):
         """ initialize widgets """
-        self.resize(350, 350)
-        self.setMinimumSize(206, 197)
+        self.resize(175, 175)
+        self.setMinimumSize(175, 175)
+        self.setMaximumSize(800, 800)
+        self.setAttribute(Qt.WA_QuitOnClose, False)
         self.setWindowFlags(self.windowFlags() | Qt.Window)
         self.windowEffect.addMenuShadowEffect(int(self.winId()))
         self.albumCoverLabel.setScaledContents(True)
@@ -62,9 +64,13 @@ class SmallestPlayInterface(FramelessWindow):
         self.lastSongButton.clicked.connect(signalBus.lastSongSig)
         self.nextSongButton.clicked.connect(signalBus.nextSongSig)
         self.playButton.clicked.connect(signalBus.togglePlayStateSig)
-        self.titleBar.closeButton.clicked.connect(self.hide)
+        self.titleBar.hidePlayerButton.clicked.connect(self.hidePlayerRequested)
         self.exitButton.clicked.connect(
             self.exitSmallestPlayInterfaceSig)
+
+    def closeEvent(self, event):
+        event.ignore()
+        self.hidePlayerRequested.emit()
 
     def __createSongInfoCards(self):
         """ 创建歌曲信息卡 """
@@ -86,50 +92,51 @@ class SmallestPlayInterface(FramelessWindow):
             self.aniGroup.addAnimation(ani)
 
         for i in range(3):
-            self.cards[i].move((i - 1) * self.width(), self.height() - 106)
+            self.cards[i].move((i - 1) * self.width(), self.cardTop())
 
         if self.playlist:
             self.currentCard.updateCard(self.playlist[0])
             if len(self.playlist) >= 2:
                 self.nextCard.updateCard(self.playlist[1])
 
+    def cardTop(self):
+        return self.height() - self.currentCard.height() - self.exitButton.height() - 10
+
     def resizeEvent(self, e):
-        self.resize(self.size())
+        if self.aniGroup.state() == QAbstractAnimation.Running:
+            self.aniGroup.setCurrentTime(self.aniGroup.duration())
         self.albumCoverLabel.resize(self.size())
         self.progressBar.resize(self.width(), 5)
         self.progressBar.move(0, self.height() - 5)
         self.titleBar.resize(self.width(), self.titleBar.height())
+        compact = min(self.width(), self.height()) < 260
+        size = 34 if compact else 45
+        for button in (self.lastSongButton, self.playButton, self.nextSongButton):
+            button.resize(size, size)
+            icon = (24 if compact else 34) if button is self.playButton else (18 if compact else 24)
+            button.setIconSize(QSize(icon, icon))
+        side = 26 if compact else 40
+        self.exitButton.setFixedSize(side, side)
+        self.exitButton.setIconSize(QSize(18, 18) if compact else QSize(24, 24))
         self.exitButton.move(
             self.width() - 7 - self.exitButton.width(),
             self.height() - 7 - self.exitButton.height(),
         )
-        self.playButton.move(
-            int(self.width() / 2 - self.playButton.width() / 2),
-            int(self.height() / 2 - self.playButton.height() / 2),
-        )
-        self.lastSongButton.move(self.playButton.x() - 75, self.playButton.y())
-        self.nextSongButton.move(self.playButton.x() + 75, self.playButton.y())
+        gap = min(75, self.width()//4)
+        y = min((self.height()-size)//2, self.cardTop()-size-8)
+        self.playButton.move((self.width()-size)//2, y)
+        self.lastSongButton.move(self.playButton.x() - gap, y)
+        self.nextSongButton.move(self.playButton.x() + gap, y)
 
         for i in range(3):
             self.cards[i].resize(self.width(), self.cards[i].height())
 
-        self.currentCard.move(0, self.height() - 106)
-        self.lastCard.move(-self.width(), self.height() - 106)
-        self.nextCard.move(self.width(), self.height() - 106)
+        self.currentCard.move(0, self.cardTop())
+        self.lastCard.move(-self.width(), self.cardTop())
+        self.nextCard.move(self.width(), self.cardTop())
 
-        # hide cards if the height is too small
-        if self.height() <= 320:
-            if self.currentCard.isVisible():
-                self.currentCard.aniHide()
-            self.lastCard.hide()
-            self.nextCard.hide()
-        elif self.height() > 320:
-            if not self.currentCard.isVisible():
-                self.currentCard.aniShow()
-            else:
-                self.currentCard.show()
-            self.lastCard.show()
-            self.nextCard.show()
+        for card in self.cards:
+            card.setVisible(bool(self.playlist))
 
     def eventFilter(self, obj, e: QEvent):
         """ 过滤事件 """
@@ -173,7 +180,7 @@ class SmallestPlayInterface(FramelessWindow):
 
             # move cards
             self.cards[[2, 0, 1][self.shiftLeftTime]].move(
-                self.width(), self.height() - 106)
+                self.width(), self.cardTop())
 
             self.currentIndex += 1
             if self.currentIndex != len(self.playlist) - 1:
@@ -185,7 +192,7 @@ class SmallestPlayInterface(FramelessWindow):
 
             # move cards
             self.cards[[0, 2, 1][self.shiftRightTime]].move(
-                -self.width(), self.height() - 106)
+                -self.width(), self.cardTop())
 
             self.currentIndex -= 1
             if self.currentIndex != 0:
@@ -241,7 +248,7 @@ class SmallestPlayInterface(FramelessWindow):
 
     def setCurrentIndex(self, index):
         """ set currently played song """
-        if not self.playlist:
+        if not 0 <= index < len(self.playlist):
             return
 
         if self.aniGroup.state() != QAbstractAnimation.Running:
@@ -265,13 +272,12 @@ class SmallestPlayInterface(FramelessWindow):
         """
         self.playlist = playlist.copy() if playlist else []
         self.currentIndex = 0 if isResetIndex else self.currentIndex
+        for card in self.cards:
+            card.setVisible(bool(playlist))
         if playlist:
             self.currentCard.updateCard(self.playlist[0])
-            self.currentCard.show()
             if len(self.playlist) > 1:
                 self.nextCard.updateCard(self.playlist[1])
-        else:
-            self.currentCard.hide()
 
     def setPlay(self, isPlay: bool):
         """ set play state """
@@ -279,7 +285,7 @@ class SmallestPlayInterface(FramelessWindow):
 
     def clearPlaylist(self):
         """ clear playlist """
-        self.playlist.clear()
+        self.setPlaylist([])
 
     def setCurrentTime(self, time: int):
         """ set current time in milliseconds """
@@ -312,12 +318,17 @@ class SongInfoCard(QWidget):
 
     def __initWidget(self):
         """ initialize widgets """
-        self.setFixedHeight(55)
+        self.setFixedHeight(48)
         self.opacityEffect.setOpacity(1)
         self.setGraphicsEffect(self.opacityEffect)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.songNameLabel.setObjectName("songNameLabel")
         self.singerNameLabel.setObjectName("singerNameLabel")
+        for label, pixels, weight in ((self.songNameLabel, 15, 'bold'),
+                                      (self.singerNameLabel, 12, 'normal')):
+            label.setTextFormat(Qt.PlainText)
+            label.setAlignment(Qt.AlignCenter)
+            label.setStyleSheet(f'font: {weight} {pixels}px "Microsoft YaHei"; color: white;')
 
     def __setSongInfo(self, songInfo: SongInfo):
         """ set song information """
@@ -333,37 +344,13 @@ class SongInfoCard(QWidget):
         self.__adjustLabel()
 
     def __adjustLabel(self):
-        """ adjust the text of label """
-        fontMetrics = QFontMetrics(QFont("Microsoft YaHei", 12, 75))
-
-        maxWidth = self.width() - 30
-        songNameWidth, singerNameWidth = 0, 0
-
-        # adjust song name
-        for index, char in enumerate(self.songName):
-            if songNameWidth + fontMetrics.width(char) > maxWidth:
-                self.songNameLabel.setText(self.songName[:index])
-                break
-
-            songNameWidth += fontMetrics.width(char)
-
-        self.songNameLabel.setFixedWidth(songNameWidth)
-
-        # adjust singer name
-        fontMetrics = QFontMetrics(QFont("Microsoft YaHei", 11))
-        for index, char in enumerate(self.singerName):
-            if singerNameWidth + fontMetrics.width(char) > maxWidth:
-                self.singerNameLabel.setText(self.singerName[:index])
-                break
-
-            singerNameWidth += fontMetrics.width(char)
-
-        self.singerNameLabel.setFixedWidth(singerNameWidth)
-
-        # adjust label position
-        self.songNameLabel.move(int(self.width() / 2 - songNameWidth / 2), 0)
-        self.singerNameLabel.move(
-            int(self.width() / 2 - singerNameWidth / 2), 30)
+        width = max(1, self.width() - 16)
+        for label, text, top, height in ((self.songNameLabel, self.songName, 0, 25),
+                                          (self.singerNameLabel, self.singerName, 26, 22)):
+            label.setGeometry(8, top, width, height)
+            shown = label.fontMetrics().elidedText(text, Qt.ElideRight, width - 2)
+            label.setText(shown)
+            label.setToolTip(text if shown != text else '')
 
     def resizeEvent(self, e):
         super().resizeEvent(e)

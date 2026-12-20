@@ -13,6 +13,8 @@ from common.database.entity import AlbumInfo, Playlist, SongInfo
 from common.hotkey_manager import HotkeyManager
 from common.library import Directory, Library
 from common.picture import Cover
+from .resource_controller import ResourceController
+from .window_modes import WindowModes
 from common.os_utils import getWindowsVersion
 from common.signal_bus import signalBus
 from common.style_sheet import setStyleSheet
@@ -40,6 +42,7 @@ from PyQt5.QtGui import (QDesktopServices, QDragEnterEvent, QDropEvent,
 from PyQt5.QtMultimedia import QMediaPlayer, QMediaPlaylist
 from PyQt5.QtSql import QSqlDatabase
 from PyQt5.QtWidgets import QAction, QApplication, QHBoxLayout, QWidget, qApp
+from View.ai_playlist_interface import AIPlaylistInterface
 from View.album_interface import AlbumInterface
 from View.more_search_result_interface import MoreSearchResultInterface
 from View.my_music_interface import MyMusicInterface
@@ -140,6 +143,8 @@ class MainWindow(AcrylicWindow):
         self.playlistCardInterface = PlaylistCardInterface(
             self.library, self.subMainWindow)
         self.playlistInterface = PlaylistInterface(self.library, parent=self)
+        self.favoritesInterface = PlaylistInterface(self.library, parent=self, favorites=True)
+        self.aiPlaylistInterface = AIPlaylistInterface(self.library, self.subMainWindow)
 
         # create recent play interface
         self.recentPlayInterface = RecentPlayInterface(
@@ -171,6 +176,7 @@ class MainWindow(AcrylicWindow):
         self.scanInfoTooltip = None
 
         self.songTabSongListWidget = self.myMusicInterface.songListWidget
+        self.songTabSongListWidget.favoriteController = self.library.favoriteController
 
     def initHotkey(self):
         self.hotkeyManager = HotkeyManager()
@@ -232,9 +238,6 @@ class MainWindow(AcrylicWindow):
         QApplication.setQuitOnLastWindowClosed(
             not config.get(config.minimizeToTray))
 
-        desktop = QApplication.desktop().availableGeometry()
-        self.smallestPlayInterface.move(desktop.width() - 390, 40)
-
         self.titleBar.raise_()
 
         # add sub interface to stacked Widget
@@ -248,6 +251,8 @@ class MainWindow(AcrylicWindow):
         self.subStackWidget.addWidget(self.labelNavigationInterface, 0, 100)
         self.subStackWidget.addWidget(self.searchResultInterface, 0, 120)
         self.subStackWidget.addWidget(self.moreSearchResultInterface, 0, 120)
+        self.subStackWidget.addWidget(self.favoritesInterface, 0, 70)
+        self.subStackWidget.addWidget(self.aiPlaylistInterface, 0, 70)
         self.totalStackWidget.addWidget(self.subMainWindow)
         self.totalStackWidget.addWidget(self.playingInterface)
         self.totalStackWidget.addWidget(self.videoInterface)
@@ -258,9 +263,11 @@ class MainWindow(AcrylicWindow):
 
         self.updateLyricPosTimer.setInterval(200)
 
+        self.resourceController = ResourceController(self)
         self.initPlayer()
         self.connectSignalToSlot()
         self.initPlayBar()
+        self.windowModes = WindowModes(self)
 
         self.setPlayButtonEnabled(self.songTabSongListWidget.songCardNum > 0)
 
@@ -730,11 +737,17 @@ class MainWindow(AcrylicWindow):
             isShowNextWidgetDirectly = self.subStackWidget.currentWidget() is not self.settingInterface
             self.subStackWidget.setCurrentIndex(
                 index, True, isShowNextWidgetDirectly, 200, QEasingCurve.InCubic)
-            self.navigationInterface.setCurrentIndex(index)
+            if self.subStackWidget.widget(index) is self.favoritesInterface:
+                self.navigationInterface.setSelectedButton("favoritesButton")
+            elif self.subStackWidget.widget(index) is self.aiPlaylistInterface:
+                self.navigationInterface.setSelectedButton("aiPlaylistButton")
+            else:
+                self.navigationInterface.setCurrentIndex(index)
 
             # update icon color of title bar
             whiteIndexes = [self.subStackWidget.indexOf(
-                i) for i in [self.albumInterface, self.playlistInterface, self.singerInterface]]
+                i) for i in [self.albumInterface, self.playlistInterface,
+                             self.favoritesInterface, self.singerInterface]]
             self.titleBar.setWhiteIcon(index in whiteIndexes)
             self.titleBar.returnButton.setWhiteIcon(False)
 
@@ -750,10 +763,7 @@ class MainWindow(AcrylicWindow):
 
     def switchToSmallestPlayInterface(self):
         """ show smallest play interface """
-        self.smallestPlayInterface.setCurrentIndex(
-            self.mediaPlaylist.currentIndex())
-        self.hide()
-        self.smallestPlayInterface.show()
+        self.windowModes.showMini()
 
     def switchToVideoInterface(self, url: str, title: str):
         """ show video window """
@@ -767,8 +777,7 @@ class MainWindow(AcrylicWindow):
 
     def exitSmallestPlayInterface(self):
         """ exit smallest play interface """
-        self.smallestPlayInterface.hide()
-        self.show()
+        self.onShowMainWindow()
 
     def hidePlayingInterface(self):
         """ hide playing interface """
@@ -780,7 +789,7 @@ class MainWindow(AcrylicWindow):
 
         # set the icon color of title bar
         whiteInterface = [self.albumInterface,
-                          self.playlistInterface, self.singerInterface]
+                          self.playlistInterface, self.favoritesInterface, self.singerInterface]
         if self.subStackWidget.currentWidget() in whiteInterface:
             self.titleBar.returnButton.setWhiteIcon(False)
         else:
@@ -857,6 +866,7 @@ class MainWindow(AcrylicWindow):
         self.albumInterface.exitSelectionMode()
         self.playlistCardInterface.exitSelectionMode()
         self.playlistInterface.exitSelectionMode()
+        self.favoritesInterface.exitSelectionMode()
         self.playingInterface.exitSelectionMode()
         self.singerInterface.exitSelectionMode()
 
@@ -944,6 +954,17 @@ class MainWindow(AcrylicWindow):
         self.switchToSubInterface(self.playlistInterface, True)
         self.playlistInterface.songListWidget.setPlayBySongInfo(
             self.mediaPlaylist.getCurrentSong())
+
+    def switchToFavoritesInterface(self):
+        self.switchToSubInterface(self.favoritesInterface, True)
+        self.navigationInterface.setSelectedButton("favoritesButton")
+        self.favoritesInterface.refreshFavorites()
+        self.favoritesInterface.songListWidget.setPlayBySongInfo(
+            self.mediaPlaylist.getCurrentSong())
+
+    def switchToAIPlaylistInterface(self):
+        self.switchToSubInterface(self.aiPlaylistInterface)
+        self.navigationInterface.setSelectedButton("aiPlaylistButton")
 
     def switchToPlaylistCardInterface(self):
         """ switch to playlist card interface """
@@ -1076,6 +1097,7 @@ class MainWindow(AcrylicWindow):
         eventLoop.exec()
 
         self.hideScanInfoTooltip()
+        self.resourceController.imported(self.libraryThread.taskResult)
         self.addSongsToCustomPlaylist(name, self.libraryThread.taskResult)
 
     def addSongsToCustomPlaylist(self, name: str, songInfos: List[SongInfo]):
@@ -1159,6 +1181,8 @@ class MainWindow(AcrylicWindow):
             self.playCustomPlaylist(songInfos, index)
 
         self.mediaPlaylist.setCurrentIndex(index)
+        if not self.player.isPlaying():
+            self.play()
 
     def randomPlayAll(self):
         """ play all songs randomly """
@@ -1205,6 +1229,7 @@ class MainWindow(AcrylicWindow):
         self.playingInterface.updateSongInfo(newSongInfo)
         self.myMusicInterface.updateSongInfo(newSongInfo)
         self.playlistInterface.updateSongInfo(newSongInfo)
+        self.favoritesInterface.updateSongInfo(newSongInfo)
         self.albumInterface.updateSongInfo(newSongInfo)
         self.searchResultInterface.localSongListWidget.updateOneSongCard(
             newSongInfo)
@@ -1217,6 +1242,7 @@ class MainWindow(AcrylicWindow):
         self.myMusicInterface.updateMultiSongInfos(songInfos)
         self.playingInterface.updateMultiSongInfos(songInfos)
         self.playlistInterface.updateMultiSongInfos(songInfos)
+        self.favoritesInterface.updateMultiSongInfos(songInfos)
         self.albumInterface.updateMultiSongInfos(songInfos)
         self.searchResultInterface.localSongListWidget.updateMultiSongCards(
             songInfos)
@@ -1228,7 +1254,7 @@ class MainWindow(AcrylicWindow):
 
     def onUpdateLyricPosTimeOut(self):
         """ update lyric postion timer time out """
-        if not self.player.isPlaying():
+        if not self.player.isPlaying() and not self.playingInterface.desktopLyricInterface.isVisible():
             return
 
         t = self.player.position()
@@ -1241,6 +1267,9 @@ class MainWindow(AcrylicWindow):
 
     def onExit(self):
         """ exit main window """
+        self.resourceController.shutdown()
+        if self.smallestPlayInterface.isVisible():
+            self.windowModes.save()
         config.set(config.playerPosition, self.player.position())
         config.set(config.playBarColor, self.playBar.getColor())
         self.mediaPlaylist.save()
@@ -1282,7 +1311,10 @@ class MainWindow(AcrylicWindow):
     def onReloadFinished(self):
         """ reload library finished slot """
         self.libraryThread.library.copyTo(self.library)
+        self.resourceController.reload()
         self.myMusicInterface.updateWindow()
+        if self.favoritesInterface.isVisible():
+            self.favoritesInterface.refreshFavorites()
 
         if self.scanInfoTooltip:
             self.scanInfoTooltip.setState(True)
@@ -1401,9 +1433,12 @@ class MainWindow(AcrylicWindow):
 
     def onShowMainWindow(self):
         """ show main window """
+        self.smallestPlayInterface.hide()
         self.show()
         if self.isMinimized():
             self.showNormal()
+        self.raise_()
+        self.activateWindow()
 
     def onWritePlayingSongStart(self):
         """ write data to audio file slot """
@@ -1592,6 +1627,12 @@ class MainWindow(AcrylicWindow):
         self.playlistInterface.switchToAlbumCardInterfaceSig.connect(
             self.switchToAlbumCardInterface)
 
+        self.playlistCardInterface.openFavoritesSig.connect(self.switchToFavoritesInterface)
+        self.navigationInterface.openFavoritesSig.connect(self.switchToFavoritesInterface)
+        self.navigationInterface.openAIPlaylistSig.connect(self.switchToAIPlaylistInterface)
+        self.favoritesInterface.songCardPlaySig.connect(
+            lambda index: self.playCustomPlaylistSong(self.favoritesInterface.songInfos, index))
+
         # playlist card interface signal
         self.playlistCardInterface.createPlaylistSig.connect(
             self.showCreatePlaylistDialog)
@@ -1605,6 +1646,7 @@ class MainWindow(AcrylicWindow):
             self.onNavigationLabelClicked)
 
         # system tray icon signal
+        qApp.aboutToQuit.connect(self.aiPlaylistInterface.shutdown)
         qApp.aboutToQuit.connect(self.onExit)
         self.systemTrayIcon.exitSignal.connect(qApp.quit)
 

@@ -17,6 +17,8 @@ class NavigationInterface(QWidget):
     searchSig = pyqtSignal(str)                # 搜索信号
     displayModeChanged = pyqtSignal(int)       # 显示模式改变
     showCreatePlaylistDialogSig = pyqtSignal()  # 显示创建播放列表对话框信号
+    openFavoritesSig = pyqtSignal()
+    openAIPlaylistSig = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -79,6 +81,8 @@ class NavigationInterface(QWidget):
                 signalBus.switchToMyMusicInterfaceSig)
             widget.historyButton.clicked.connect(
                 signalBus.switchToRecentPlayInterfaceSig)
+            widget.favoritesButton.clicked.connect(self.openFavoritesSig)
+            widget.aiPlaylistButton.clicked.connect(self.openAIPlaylistSig)
             widget.playlistButton.clicked.connect(
                 signalBus.switchToPlaylistCardInterfaceSig)
             widget.createPlaylistButton.clicked.connect(
@@ -143,6 +147,10 @@ class NavigationInterface(QWidget):
         for widget in self.__navigations:
             if widget is not self.sender():
                 widget.setSelectedButton(name)
+
+    def setSelectedButton(self, name):
+        for widget in self.__navigations:
+            widget.setSelectedButton(name)
 
     def setCurrentIndex(self, index: int):
         """ set selected button """

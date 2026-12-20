@@ -57,10 +57,12 @@ class Picture:
             picture path
         """
         picPath = pictureType.value
-        files = [i for i in self.folder.glob('*') if i.is_file()]
+        files = [i for i in self.folder.glob('*') if i.is_file()
+                 and i.suffix.lower() in (".png", ".jpg", ".jpeg", ".jiff", ".gif")]
+        files.sort(key=lambda i: i.stem != "completed")
 
         # use the first image file in directory
-        if files and files[0].suffix.lower() in (".png", ".jpg", ".jpeg", ".jiff", ".gif"):
+        if files:
             picPath = str(files[0])
 
         return picPath

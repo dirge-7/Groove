@@ -1,14 +1,10 @@
 # coding:utf-8
-import os
 
 from common.icon import getIconColor
-from common.crawler import KuWoMusicCrawler
 from common.database.entity import SingerInfo
 from common.library import Library
-from common.picture import Avatar
 from common.signal_bus import signalBus
 from common.style_sheet import setStyleSheet
-from common.thread.get_singer_avatar_thread import GetSingerAvatarThread
 from components.album_card import (AlbumBlurBackground, AlbumCardType,
                                    GridAlbumCardView)
 from components.buttons.three_state_button import ThreeStateButton
@@ -47,8 +43,6 @@ class SingerInterface(AlbumSelectionModeInterface):
         self.__getInfo(singerInfo)
 
         self.columnNum = 5
-        self.crawler = KuWoMusicCrawler()
-        self.getAvatarThread = GetSingerAvatarThread(self)
 
         self.singerInfoBar = SingerInfoBar(self.singerInfo, self)
         self.albumBlurBackground = AlbumBlurBackground(self.scrollWidget)
@@ -121,19 +115,9 @@ class SingerInterface(AlbumSelectionModeInterface):
         if h > 155:
             self.singerInfoBar.resize(self.width(), h)
 
-    def __getSingerAvatar(self, singer: str):
-        """ get singer avatar """
-        if Avatar(singer).isExists():
-            return
-
-        self.singerInfoBar.coverLabel.hide()
-        self.getAvatarThread.get(singer)
-
-    def __onDownloadAvatarFinished(self, avatarPath: str):
-        """ download avatar finished """
-        self.singerInfoBar.coverLabel.show()
-        if os.path.exists(avatarPath):
-            self.singerInfoBar.updateCover(avatarPath)
+    def updateAvatar(self, singer, path):
+        if singer == self.singer:
+            self.singerInfoBar.updateCover(path)
 
     def updateWindow(self, singerInfo: SingerInfo):
         """ update singer interface """
@@ -141,7 +125,6 @@ class SingerInterface(AlbumSelectionModeInterface):
             return
 
         self.__getInfo(singerInfo)
-        self.__getSingerAvatar(self.singerInfo.singer)
         self.albumCardView.updateAllAlbumCards(self.albumInfos)
         self.singerInfoBar.updateWindow(self.singerInfo)
         self.adjustScrollHeight()
@@ -169,9 +152,7 @@ class SingerInterface(AlbumSelectionModeInterface):
         self.singerInfoBar.viewOnlineSig.connect(
             lambda: signalBus.getSingerDetailsUrlSig.emit(self.singerInfo))
 
-        # download avatar thread signal
-        self.getAvatarThread.downloadFinished.connect(
-            self.__onDownloadAvatarFinished)
+        signalBus.downloadAvatarFinished.connect(self.updateAvatar)
 
         # album card view signal
         self.albumCardView.showBlurAlbumBackgroundSig.connect(
