@@ -94,7 +94,7 @@ python app/Groove.py
 3. 移除不喜欢的歌曲，或调整描述后重新生成。点击 **立即播放** 试听，满意后选 **保存为歌单**，以后可以从播放列表直接打开。
 4. 若结果少于指定首数，试着放宽时长限制或增加候选歌曲。重复、无效或已丢失的条目会被过滤。要求“不超过”某个时长时，时长未知的歌曲也会被排除。
 
-下图是播放器联网调用 DeepSeek 后生成的「傍晚散步·由静到轻」歌单。模型从本地曲库中选出 4 首歌，共 17 分 27 秒，符合 20 分钟以内的要求。
+下图是播放器联网调用 DeepSeek 后生成的「傍晚散步·由静到轻快」歌单。模型从本地曲库中选出 《好久不见》《小幸运》《晴天》《倔强》4 首歌，共 17 分 23 秒，符合 20 分钟以内的要求。
 
 ![DeepSeek 生成的傍晚散步歌单、逐首推荐理由和保存入口](docs/images/features/ai-playlist.png)
 
@@ -159,13 +159,13 @@ conda activate Groove
 $env:QT_QPA_PLATFORM = 'offscreen'
 $env:PYTHONPATH = 'app'
 $env:PYTHONUTF8 = '1'
-foreach ($file in 'test_favorites.py', 'test_ai_playlist.py', 'test_resource_completion.py', 'test_window_modes.py') {
+foreach ($file in 'test_favorites.py', 'test_ai_playlist.py', 'test_ai_credentials.py', 'test_resource_completion.py', 'test_window_modes.py') {
     python -m unittest discover -s tests -p $file
     if ($LASTEXITCODE) { throw $file }
 }
 ~~~
 
-四组测试分别覆盖收藏、AI 歌单、资源补全和窗口模式，共 33 项。收藏测试会模拟只读数据库，可能打印写入失败日志。以每组最后的 `OK` 或失败摘要为准。实际音频输出、在线服务可用性和托盘显示效果仍需在桌面环境中检查。
+五组测试分别覆盖收藏（5 项）、AI 歌单（7 项）、API 密钥管理（6 项）、资源补全（12 项）和窗口模式（9 项），共 39 项。收藏测试会模拟只读数据库，可能打印写入失败日志。以每组最后的 `OK` 或失败摘要为准。实际音频输出、在线服务可用性和托盘显示效果仍需在桌面环境中检查。
 
 ## 原项目资料
 
